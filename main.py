@@ -29,16 +29,23 @@ class Receipt(BaseModel):
         return value
 
 def read_receipt(data, mime_type):
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
     headers = {"x-goog-api-key": gemini_key}
     photo = base64.b64encode(data).decode()
-    prompt = "Read this receipt. Reply with JSON only, with these keys: date (YYYY-MM-DD), supplier, amount (the total paid as a number), category (one of: fuel, repairs, parking, car_wash, insurance, other)."
+    today = datetime.date.today()
+    prompt = (f"Today is {today}. Read this UK receipt. Reply with ONE JSON object only (never a list), with these keys: "
+              "date (YYYY-MM-DD), supplier, amount (the total as a number), category. "
+              "Rules: the receipt is recent, from the last 2 years, so check the year carefully: faint print can make 2026 look like 2020. "
+              "If the date appears more than once on the receipt, use the clearest one. "
+              "For the amount, check it adds up: NET + VAT = TOTAL in the VAT summary. Faint print can make 6 look like 8. "
+              "The amount is the full total of the sale, even if part was paid with points. "
+              "Category must be one of: fuel, repairs, parking, car_wash, insurance, other. Tyres, parts and servicing are repairs.")
     body = {
         "contents": [{"parts": [
             {"text": prompt},
             {"inline_data": {"mime_type": mime_type, "data": photo}}
         ]}],
-        "generationConfig": {"responseMimeType": "application/json"}
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0}
     }
     response = requests.post(url, headers=headers, json=body)
     answer = response.json()["candidates"][0]["content"]["parts"][0]["text"]

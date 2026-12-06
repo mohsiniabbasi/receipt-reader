@@ -78,3 +78,12 @@ def upload(file: UploadFile):
             problems.append(problem["msg"])
         return {"ok": False, "gemini_said": json.loads(answer), "problems": problems}
     return {"ok": True, "receipt": receipt, "photo": photo_name}
+
+@app.post("/confirm")
+def confirm(receipt: Receipt, photo: str):
+    if not os.path.exists("saved_photos/" + photo):
+        return {"saved": False, "problem": "photo not found"}
+    db.execute("INSERT INTO receipts (date, supplier, amount, category, photo) VALUES (?, ?, ?, ?, ?)",
+               (str(receipt.date), receipt.supplier, receipt.amount, receipt.category, photo))
+    db.commit()
+    return {"saved": True}

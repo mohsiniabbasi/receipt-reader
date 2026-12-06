@@ -3,3 +3,4 @@ answers.csv
 __pycache__/
 .env
 saved_photos/
+receipts.db

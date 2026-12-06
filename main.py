@@ -4,6 +4,7 @@ import os
 import requests
 import base64
 import json
+import sqlite3
 import datetime
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator, ValidationError
@@ -13,6 +14,9 @@ load_dotenv()
 gemini_key = os.getenv("GEMINI_API_KEY")
 
 os.makedirs("saved_photos", exist_ok=True)
+
+db = sqlite3.connect(os.getenv("RECEIPTS_DB", "receipts.db"), check_same_thread=False)
+db.execute("CREATE TABLE IF NOT EXISTS receipts (date TEXT, supplier TEXT, amount REAL, category TEXT, photo TEXT)")
 
 class Receipt(BaseModel):
     date: datetime.date

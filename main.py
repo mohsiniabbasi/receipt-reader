@@ -12,6 +12,8 @@ load_dotenv()
 
 gemini_key = os.getenv("GEMINI_API_KEY")
 
+os.makedirs("saved_photos", exist_ok=True)
+
 class Receipt(BaseModel):
     date: datetime.date
     supplier: str
@@ -60,6 +62,9 @@ def home():
 @app.post("/upload")
 def upload(file: UploadFile):
     data = file.file.read()
+    photo_name = datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + file.filename
+    with open("saved_photos/" + photo_name, "wb") as photo_file:
+        photo_file.write(data)
     answer = read_receipt(data, file.content_type)
     try:
         receipt = Receipt.model_validate_json(answer)
@@ -68,4 +73,4 @@ def upload(file: UploadFile):
         for problem in error.errors():
             problems.append(problem["msg"])
         return {"ok": False, "gemini_said": json.loads(answer), "problems": problems}
-    return {"ok": True, "receipt": receipt}
+    return {"ok": True, "receipt": receipt, "photo": photo_name}

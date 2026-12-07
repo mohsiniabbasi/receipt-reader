@@ -10,7 +10,7 @@ client = DocumentIntelligenceClient(
     AzureKeyCredential(os.getenv("AZURE_DI_KEY"))
 )
 
-with open("receipts/r02.jpg", "rb") as photo:
+with open("receipts/r05.jpg", "rb") as photo:
     poller = client.begin_analyze_document("prebuilt-receipt", photo)
 
 result = poller.result()
@@ -22,4 +22,5 @@ total = receipt.fields["Total"]
 
 print("Supplier:", merchant.content, "| confidence", merchant.confidence)
 print("Date:", date.value_date, "| confidence", date.confidence)
+print("Date text:", date.content)
 print("Amount:", total.value_currency.amount, "| confidence", total.confidence)

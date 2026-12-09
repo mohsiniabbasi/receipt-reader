@@ -14,9 +14,11 @@ client = DocumentIntelligenceClient(
 def read_with_azure(path):
     with open(path, "rb") as photo:
         poller = client.begin_analyze_document("prebuilt-receipt", photo)
-    fields = poller.result().documents[0].fields
+    result = poller.result()
+    fields = result.documents[0].fields
 
     answer = {"date": "", "supplier": "", "amount": 0, "review": False}
+    answer["text"] = result.content
     if "TransactionDate" in fields:
         answer["date"] = str(fields["TransactionDate"].value_date)
     if "MerchantName" in fields:
@@ -32,42 +34,43 @@ def read_with_azure(path):
     return answer
 
 
-with open("answers.csv") as file:
-    rows = list(csv.DictReader(file))
+if __name__ == "__main__":
+    with open("answers.csv") as file:
+        rows = list(csv.DictReader(file))
 
-correct = 0
-total = 0
-caught = 0
-extra = 0
-wrong = 0
+    correct = 0
+    total = 0
+    caught = 0
+    extra = 0
+    wrong = 0
 
-for row in rows:
-    azure = read_with_azure("receipts/" + row["file"])
-    print(row["file"])
-    print("  right:", row["date"], row["supplier"], row["amount"])
-    print("  azure:", azure["date"], azure["supplier"], azure["amount"])
-    print("  review:", azure["review"])
+    for row in rows:
+        azure = read_with_azure("receipts/" + row["file"])
+        print(row["file"])
+        print("  right:", row["date"], row["supplier"], row["amount"])
+        print("  azure:", azure["date"], azure["supplier"], azure["amount"])
+        print("  review:", azure["review"])
 
-    checks = {
-        "date": row["date"] == azure["date"],
-        "supplier": row["supplier"].lower() in azure["supplier"].lower(),
-        "amount": round(float(row["amount"]), 2) == round(float(azure["amount"]), 2),
-    }
-    for field, ok in checks.items():
-        total = total + 1
-        if ok:
-            correct = correct + 1
-        else:
-            print("    WRONG:", field)
+        checks = {
+            "date": row["date"] == azure["date"],
+            "supplier": row["supplier"].lower() in azure["supplier"].lower(),
+            "amount": round(float(row["amount"]), 2) == round(float(azure["amount"]), 2),
+        }
+        for field, ok in checks.items():
+            total = total + 1
+            if ok:
+                correct = correct + 1
+            else:
+                print("    WRONG:", field)
 
-    all_right = all(checks.values())
-    if not all_right:
-        wrong = wrong + 1
-        if azure["review"]:
-            caught = caught + 1
-    elif azure["review"]:
-        extra = extra + 1
+        all_right = all(checks.values())
+        if not all_right:
+            wrong = wrong + 1
+            if azure["review"]:
+                caught = caught + 1
+        elif azure["review"]:
+            extra = extra + 1
 
-print(f"Azure score: {correct} of {total} fields correct = {correct / total * 100:.0f}%")
-print(f"Caught for review: {caught} of {wrong} wrong receipts")
-print(f"Extra work: {extra} of {len(rows) - wrong} right receipts flagged")
+    print(f"Azure score: {correct} of {total} fields correct = {correct / total * 100:.0f}%")
+    print(f"Caught for review: {caught} of {wrong} wrong receipts")
+    print(f"Extra work: {extra} of {len(rows) - wrong} right receipts flagged")
